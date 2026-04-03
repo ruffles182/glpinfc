@@ -1,0 +1,14 @@
+# Credenciales reales (NO subir)
+backend/config.php
+
+# Logs
+*.log
+logs/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/

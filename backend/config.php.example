@@ -1,0 +1,17 @@
+<?php
+
+// URL base de la API REST de GLPI
+define('GLPI_URL', 'http://TU-IP-O-DOMINIO/apirest.php');
+
+// Token de la aplicación (App-Token)
+define('GLPI_APP_TOKEN', 'PON_AQUI_TU_APP_TOKEN');
+
+// Token del usuario (User-Token)
+define('GLPI_USER_TOKEN', 'PON_AQUI_TU_USER_TOKEN');
+
+// Cambia este ID si tu GLPI usa otro campo para serial
+define('GLPI_COMPUTER_SERIAL_FIELD_ID', 5);
+
+// true = muestra datos crudos de debug cuando algo falla
+// En producción se recomienda false
+define('GLPI_DEBUG', true);

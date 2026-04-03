@@ -1,0 +1,9 @@
+{
+  "name": "GLPI NFC",
+  "short_name": "GLPI NFC",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6efd",
+  "icons": []
+}
