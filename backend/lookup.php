@@ -35,6 +35,8 @@ function glpiRequest($method, $endpoint, $headers = []) {
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
     curl_setopt($ch, CURLOPT_HTTPHEADER, $allHeaders);
     curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 
     $raw = curl_exec($ch);
 
@@ -87,12 +89,11 @@ function killSession($sessionToken) {
 function searchComputerBySerial($serial, $sessionToken) {
     $fieldId = GLPI_COMPUTER_SERIAL_FIELD_ID;
 
-    // Solo buscamos para obtener el ID del equipo
     $endpoint = '/search/Computer'
         . '?criteria[0][field]=' . urlencode($fieldId)
         . '&criteria[0][searchtype]=contains'
         . '&criteria[0][value]=' . urlencode($serial)
-        . '&forcedisplay[0]=2'; // Solo necesitamos el ID
+        . '&forcedisplay[0]=2';
 
     list($httpCode, $decoded, $raw) = glpiRequest('GET', $endpoint, [
         'Session-Token: ' . $sessionToken
@@ -114,7 +115,6 @@ function searchComputerBySerial($serial, $sessionToken) {
 }
 
 function getComputerDetails($computerId, $sessionToken) {
-    // Usamos getMultipleItems con with_notes=true
     $endpoint = '/Computer/' . urlencode($computerId) . '?with_notes=true';
 
     list($httpCode, $decoded, $raw) = glpiRequest('GET', $endpoint, [
@@ -177,6 +177,52 @@ function getStateName($stateId, $sessionToken) {
     return null;
 }
 
+function formatDateMx($dateString) {
+    if (empty($dateString)) return '';
+    $ts = strtotime($dateString);
+    if (!$ts) return $dateString;
+    return date('d/m/Y H:i', $ts);
+}
+
+function extractNoteDate($note) {
+    $candidates = [
+        'date_mod',
+        'date_creation',
+        'date',
+        'date_update'
+    ];
+
+    foreach ($candidates as $key) {
+        if (!empty($note[$key])) {
+            return $note[$key];
+        }
+    }
+
+    return '';
+}
+
+function extractNoteAuthor($note) {
+    $candidates = [
+        'users_id',
+        'users_id_lastupdater',
+        'users_id_editor'
+    ];
+
+    foreach ($candidates as $key) {
+        if (isset($note[$key]) && $note[$key] !== '' && $note[$key] !== null) {
+            return (string)$note[$key];
+        }
+    }
+
+    return '';
+}
+
+function buildGlpiUiUrl($computerId) {
+    // Convierte: http://IP/apirest.php  ->  http://IP/front/computer.form.php?id=123
+    $base = preg_replace('#/apirest\.php$#', '', rtrim(GLPI_URL, '/'));
+    return $base . '/front/computer.form.php?id=' . urlencode($computerId);
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail('Método no permitido', [], 405);
 }
@@ -234,16 +280,48 @@ $manufacturerName = getManufacturerName($computer['manufacturers_id'] ?? null, $
 $modelName = getComputerModelName($computer['computermodels_id'] ?? null, $sessionToken);
 $stateName = getStateName($computer['states_id'] ?? null, $sessionToken);
 
-// 4. Extraer notas si existen
-$notes = '';
+// 4. Extraer notas como ARRAY y ordenarlas (más reciente primero)
+$notes = [];
+
 if (isset($computer['_notes']) && is_array($computer['_notes'])) {
-    $notesArray = [];
-    foreach ($computer['_notes'] as $note) {
-        if (isset($note['content'])) {
-            $notesArray[] = $note['content'];
+    foreach (array_reverse($computer['_notes']) as $note) {
+        $content = trim((string)($note['content'] ?? ''));
+
+        if ($content === '') {
+            continue;
         }
+
+        $rawDate = extractNoteDate($note);
+        $author = extractNoteAuthor($note);
+
+        $notes[] = [
+            'id' => $note['id'] ?? null,
+            'content' => $content,
+            'raw_date' => $rawDate,
+            'date' => formatDateMx($rawDate),
+            'author' => $author
+        ];
     }
-    $notes = implode("\n\n", $notesArray);
+}
+
+// Ordenar: más reciente arriba
+// usort($notes, function ($a, $b) {
+//     $timeA = !empty($a['raw_date']) ? strtotime($a['raw_date']) : 0;
+//     $timeB = !empty($b['raw_date']) ? strtotime($b['raw_date']) : 0;
+
+//     if ($timeA === $timeB) {
+//         return 0;
+//     }
+
+//     return ($timeA < $timeB) ? 1 : -1;
+// });
+
+// Compatibilidad con tu frontend viejo: seguimos generando texto plano
+$notesText = '';
+if (!empty($notes)) {
+    $notesText = implode("\n\n", array_map(function ($n) {
+        return $n['content'];
+    }, $notes));
 }
 
 killSession($sessionToken);
@@ -259,7 +337,9 @@ respond([
         'manufacturer' => $manufacturerName,
         'model' => $modelName,
         'state' => $stateName,
-        'notes' => $notes
+        'notes' => $notesText, // compatibilidad
+        'glpi_url' => buildGlpiUiUrl($computer['id'] ?? $computerId)
     ],
+    'notes' => $notes, // nuevo formato recomendado
     'raw' => $computer
 ]);

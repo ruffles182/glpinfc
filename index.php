@@ -253,6 +253,71 @@
       margin-top: 12px;
     }
 
+    /* NUEVO: estilos para notas desplegables */
+    .notes-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .notes-title {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .note-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    .note-meta {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .note-text {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notes-details {
+      margin-top: 10px;
+    }
+
+    .notes-details summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      user-select: none;
+      list-style: none;
+    }
+
+    .notes-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .notes-details summary::before {
+      content: "▶ ";
+      font-size: 12px;
+    }
+
+    .notes-details[open] summary::before {
+      content: "▼ ";
+    }
+
     @media (max-width: 520px) {
       .kv {
         grid-template-columns: 1fr;
